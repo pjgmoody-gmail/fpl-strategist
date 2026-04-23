@@ -1,0 +1,9 @@
+{
+  "name": "fpl-strategist",
+  "version": "1.0.0",
+  "description": "Fantasy Premier League strategy dashboard. Static HTML + Vercel edge function proxy.",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}

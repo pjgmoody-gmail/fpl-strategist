@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>FPL Strategist</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b0f17;
+  --panel: #121826;
+  --panel-2: #1a2233;
+  --border: #253049;
+  --text: #e8ecf4;
+  --muted: #8a93a6;
+  --accent: #37ff8b;
+  --accent-2: #00d4ff;
+  --warn: #ffb547;
+  --bad: #ff5577;
+  --good: #37ff8b;
+  --mid: #c8a951;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Inter, sans-serif; font-size: 15px; line-height: 1.45; }
+a { color: var(--accent-2); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 16px; }
+.hdr { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: linear-gradient(135deg, #37ff8b11, #00d4ff11); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 14px; }
+.hdr h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+.hdr .pill { font-size: 12px; color: var(--muted); padding: 4px 8px; background: var(--panel-2); border-radius: 999px; }
+.grid { display: grid; gap: 14px; }
+.grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 820px) { .grid.cols-2, .grid.cols-3 { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+.card h2 { margin: 0 0 10px 0; font-size: 15px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.card h3 { margin: 0 0 6px 0; font-size: 14px; font-weight: 600; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+input[type=text], input[type=number] { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; min-width: 180px; }
+input:focus { outline: 2px solid var(--accent-2); }
+button { background: var(--accent); color: #001a08; border: none; border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer; transition: transform 0.06s ease, opacity 0.2s; }
+button.sec { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+button:hover { opacity: 0.92; }
+button:active { transform: scale(0.98); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.kvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kv { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.kv .k { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+.kv .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+th { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 600; letter-spacing: 0.04em; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pl-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); }
+.pl-pos { font-weight: 700; font-size: 11px; padding: 2px 6px; border-radius: 6px; letter-spacing: 0.04em; }
+.pl-pos.GKP { background: #f4d35e22; color: #f4d35e; }
+.pl-pos.DEF { background: #0077ff22; color: #4da3ff; }
+.pl-pos.MID { background: #37ff8b22; color: #37ff8b; }
+.pl-pos.FWD { background: #ff557722; color: #ff7799; }
+.fdr { display: inline-block; width: 26px; text-align: center; padding: 3px 0; border-radius: 5px; font-weight: 700; font-size: 12px; margin-right: 2px; color: #00110a; }
+.fdr-1 { background: #379e6e; color: white; }
+.fdr-2 { background: #01fc7a; }
+.fdr-3 { background: #e7e7e7; color: #333; }
+.fdr-4 { background: #ff1751; color: white; }
+.fdr-5 { background: #80072d; color: white; }
+.badge { display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+.badge.good { background: #37ff8b22; color: #37ff8b; }
+.badge.warn { background: #ffb54722; color: #ffb547; }
+.badge.bad  { background: #ff557722; color: #ff7799; }
+.badge.mid  { background: #c8a95122; color: #d5bd74; }
+.meter { height: 6px; width: 100%; background: var(--panel-2); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+.muted { color: var(--muted); font-size: 12px; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); font-size: 11px; color: var(--muted); margin-right: 4px; }
+.captain-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.captain-row:last-child { border-bottom: none; }
+.captain-row .rank { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.captain-row .name { font-weight: 600; }
+.captain-row .score { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tabs .tab { padding: 8px 12px; background: var(--panel-2); color: var(--muted); border-radius: 8px; cursor: pointer; font-size: 13px; border: 1px solid var(--border); }
+.tabs .tab.active { background: var(--accent); color: #001a08; border-color: transparent; font-weight: 700; }
+.hide { display: none !important; }
+.loading { text-align: center; color: var(--muted); padding: 40px 0; }
+.err { background: #ff557722; border: 1px solid #ff5577; color: #ffbbc6; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+.squad-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+@media (max-width: 640px) { .squad-grid { grid-template-columns: repeat(3, 1fr); } }
+.player-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px; font-size: 12px; position: relative; }
+.player-card.cap { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.player-card.vice { border-color: var(--accent-2); }
+.player-card .nm { font-weight: 700; font-size: 13px; }
+.player-card .tm { color: var(--muted); font-size: 11px; }
+.player-card .fix { margin-top: 4px; }
+.player-card.bench { opacity: 0.65; }
+.chip-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; background: var(--panel-2); border: 1px solid var(--border); margin: 2px; }
+.chip-badge.used { opacity: 0.5; text-decoration: line-through; }
+.split-xy { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.note { background: var(--panel-2); border-left: 3px solid var(--accent-2); padding: 8px 10px; border-radius: 0 8px 8px 0; font-size: 13px; margin-top: 8px; }
+.note.warn { border-left-color: var(--warn); }
+.note.bad { border-left-color: var(--bad); }
+.scroll-x { overflow-x: auto; }
+.gw-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.deadline { font-size: 13px; color: var(--warn); font-weight: 600; }
+code { font-family: 'SF Mono', Menlo, monospace; font-size: 12px; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+details summary { cursor: pointer; color: var(--accent-2); font-size: 13px; user-select: none; }
+.spark { font-family: monospace; letter-spacing: -1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div style="flex:1">
+      <h1>FPL Strategist</h1>
+      <div class="muted" id="subheader">Live recommendations for the gameweek ahead</div>
+    </div>
+    <span class="pill" id="gwPill">Loading…</span>
+    <button class="sec" id="refreshBtn" title="Refetch live data">Refresh</button>
+  </div>
+
+  <div class="card" id="setupCard">
+    <h2>Your setup</h2>
+    <div class="row">
+      <label>Team ID <input type="number" id="teamId" value="1746462" placeholder="e.g. 1746462" /></label>
+      <label>League IDs (comma-separated) <input type="text" id="leagueIds" placeholder="e.g. 12345,67890" style="min-width:260px" /></label>
+      <button id="loadBtn">Give me tips</button>
+      <button class="sec" id="copyPromptBtn" title="Copy a strategic analysis prompt you can paste into Claude for deeper advice">Copy AI analysis prompt</button>
+    </div>
+    <div class="muted" style="margin-top:8px">Your team ID is the number in your FPL URL: <code>fantasy.premierleague.com/entry/<b>XXXXXXX</b>/event/YY</code>. League IDs come from the URL of each league standings page. Settings persist in this browser only.</div>
+    <div id="setupErr" class="err hide" style="margin-top:8px"></div>
+  </div>
+
+  <div id="app" class="hide" style="margin-top:14px">
+
+    <div class="grid cols-3" style="margin-bottom:14px">
+      <div class="card">
+        <h2>Your team</h2>
+        <div id="entrySummary"></div>
+      </div>
+      <div class="card">
+        <h2>Gameweek</h2>
+        <div id="gwSummary"></div>
+      </div>
+      <div class="card">
+        <h2>Chip status</h2>
+        <div id="chipStatus"></div>
+      </div>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h2>Captain picks — next GW</h2>
+        <div class="muted" style="margin-bottom:6px">Score = form × fixture ease × xGI per 90 × minutes reliability. Top of list = most points expected.</div>
+        <div id="captainList"></div>
+      </div>
+      <div class="card">
+        <h2>Chip strategy</h2>
+        <div id="chipAdvice"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Your current squad</h2>
+      <div id="squadView"></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:14px">
+      <div class="card">
+        <h2>Transfer suggestions</h2>
+        <div class="muted" style="margin-bottom:6px">Transfer out = poor form + bad fixtures or injured. Transfer in = strong form + good fixtures in same price range.</div>
+        <div id="transferOut"></div>
+        <div id="transferIn" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>Differentials — low ownership, high upside</h2>
+        <div class="muted" style="margin-bottom:6px">Under 10% owned, strong form score. Swing your rank by backing these before they blow up.</div>
+        <div id="diffList"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Fixture difficulty — next 6 gameweeks</h2>
+      <div class="muted" style="margin-bottom:6px">Lower = easier. DGW/BGW flagged with count.</div>
+      <div class="scroll-x"><div id="fdrTable"></div></div>
+    </div>
+
+    <div class="card" style="margin-top:14px" id="leaguesCard">
+      <h2>League rival analysis</h2>
+      <div id="leaguesView">Enter league IDs above and click "Give me tips".</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Ask Claude for deeper analysis</h2>
+      <div class="muted" style="margin-bottom:8px">The "Copy AI analysis prompt" button at the top copies a detailed, data-rich prompt to your clipboard. Paste it into Claude (or ChatGPT) to get written strategic analysis synthesising every number on this page into specific recommendations.</div>
+      <button class="sec" id="copyPromptBtn2">Copy AI analysis prompt</button>
+      <span id="copyState" class="muted" style="margin-left:8px"></span>
+    </div>
+
+    <div style="margin-top:16px; color: var(--muted); font-size:12px; text-align:center">
+      Data: <a href="https://fantasy.premierleague.com" target="_blank" rel="noopener">fantasy.premierleague.com/api</a> via CORS proxy. Not affiliated with Premier League.
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Config ----------
+// FPL API blocks cross-origin requests. When deployed to Vercel, the /api/fpl/*
+// serverless function proxies upstream. Public proxies kept as fallback.
+const PROXIES = [
+  (u) => u.replace(/^https:\/\/fantasy\.premierleague\.com\/api/, '/api/fpl'),
+  (u) => 'https://corsproxy.io/?' + encodeURIComponent(u),
+  (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+];
+const API = 'https://fantasy.premierleague.com/api';
+
+// ---------- State ----------
+const LS_KEY = 'fpl-strategist-v1';
+const state = {
+  bootstrap: null,   // players, teams, events
+  fixtures: null,    // all fixtures
+  entry: null,       // /entry/{id}/
+  history: null,     // /entry/{id}/history/
+  picks: null,       // current/last GW picks
+  nextGw: null,
+  currentGw: null,
+  leagues: [],       // [{id, standings, rivals:[...]}]
+  teamId: 1746462,
+  leagueIds: [],
+};
+
+// Load persisted settings
+try {
+  const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+  if (saved.teamId) { state.teamId = saved.teamId; document.getElementById('teamId').value = saved.teamId; }
+  if (saved.leagueIds) { state.leagueIds = saved.leagueIds; document.getElementById('leagueIds').value = saved.leagueIds.join(','); }
+} catch(e) {}
+
+// ---------- Fetch helper ----------
+async function fetchJson(url, attempt = 0) {
+  if (attempt >= PROXIES.length) throw new Error('All proxies failed for ' + url);
+  const proxied = PROXIES[attempt](url);
+  try {
+    const r = await fetch(proxied, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } catch (e) {
+    console.warn('Proxy', attempt, 'failed for', url, e);
+    return fetchJson(url, attempt + 1);
+  }
+}
+
+// ---------- Utilities ----------
+const POS_NAMES = { 1: 'GKP', 2: 'DEF', 3: 'MID', 4: 'FWD' };
+const money = (p) => '£' + (p / 10).toFixed(1);
+const pct = (n, d = 1) => (d === 0 ? '0%' : (n * 100).toFixed(d) + '%');
+
+function byId(list, id) { return list.find(x => x.id === id); }
+function fdrClass(d) { return 'fdr fdr-' + d; }
+
+function teamName(teamId) {
+  const t = byId(state.bootstrap.teams, teamId);
+  return t ? t.short_name : '?';
+}
+
+function playerById(id) { return byId(state.bootstrap.elements, id); }
+
+// ---------- Load everything ----------
+async function loadAll() {
+  const teamId = parseInt(document.getElementById('teamId').value, 10);
+  const leagueIdsRaw = document.getElementById('leagueIds').value.trim();
+  const leagueIds = leagueIdsRaw ? leagueIdsRaw.split(/[,\s]+/).map(s => parseInt(s, 10)).filter(Boolean) : [];
+  if (!teamId) { showErr('Enter a team ID.'); return; }
+  state.teamId = teamId;
+  state.leagueIds = leagueIds;
+  localStorage.setItem(LS_KEY, JSON.stringify({ teamId, leagueIds }));
+
+  const app = document.getElementById('app');
+  const setupErr = document.getElementById('setupErr');
+  setupErr.classList.add('hide');
+  app.classList.remove('hide');
+  document.getElementById('gwPill').textContent = 'Loading…';
+  document.getElementById('captainList').innerHTML = '<div class="loading">Fetching FPL data…</div>';
+  document.getElementById('squadView').innerHTML = '';
+  document.getElementById('transferOut').innerHTML = '';
+  document.getElementById('transferIn').innerHTML = '';
+  document.getElementById('diffList').innerHTML = '';
+  document.getElementById('fdrTable').innerHTML = '';
+  document.getElementById('leaguesView').innerHTML = 'Loading…';
+
+  try {
+    // Core data in parallel
+    const [bootstrap, fixtures, entry, history] = await Promise.all([
+      fetchJson(API + '/bootstrap-static/'),
+      fetchJson(API + '/fixtures/'),
+      fetchJson(API + '/entry/' + teamId + '/'),
+      fetchJson(API + '/entry/' + teamId + '/history/'),
+    ]);
+    state.bootstrap = bootstrap;
+    state.fixtures = fixtures;
+    state.entry = entry;
+    state.history = history;
+
+    state.currentGw = bootstrap.events.find(e => e.is_current) || null;
+    state.nextGw = bootstrap.events.find(e => e.is_next) || null;
+    if (!state.nextGw && state.currentGw) {
+      // End of season fallback
+      state.nextGw = state.currentGw;
+    }
+
+    // Last completed GW picks (or current if mid-week)
+    const picksGw = (state.currentGw && state.currentGw.finished) ? state.currentGw.id : Math.max(1, (state.currentGw?.id || 1) - 1);
+    try {
+      state.picks = await fetchJson(API + '/entry/' + teamId + '/event/' + picksGw + '/picks/');
+    } catch (e) {
+      state.picks = null;
+    }
+
+    // Leagues
+    state.leagues = [];
+    for (const lid of leagueIds) {
+      try {
+        const standings = await fetchJson(API + '/leagues-classic/' + lid + '/standings/');
+        state.leagues.push({ id: lid, standings });
+      } catch (e) {
+        state.leagues.push({ id: lid, error: String(e) });
+      }
+    }
+
+    // For each league, fetch top rivals' picks (next GW)
+    const rivalFetchGw = state.nextGw ? state.nextGw.id : (state.currentGw?.id || 1);
+    for (const lg of state.leagues) {
+      if (!lg.standings) continue;
+      const results = lg.standings.standings.results.slice(0, 10); // top 10 rivals
+      lg.rivals = [];
+      for (const r of results) {
+        try {
+          const picks = await fetchJson(API + '/entry/' + r.entry + '/event/' + rivalFetchGw + '/picks/').catch(() => null);
+          lg.rivals.push({ ...r, picks });
+        } catch(e) { lg.rivals.push({ ...r, picks: null }); }
+      }
+    }
+
+    renderAll();
+  } catch (e) {
+    console.error(e);
+    setupErr.classList.remove('hide');
+    setupErr.textContent = 'Could not load FPL data: ' + e.message + '. If this keeps failing, the public CORS proxy may be rate-limited — wait a minute and try again, or use the GitHub-deployed version with your own proxy.';
+    document.getElementById('gwPill').textContent = 'Error';
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('setupErr');
+  el.textContent = msg; el.classList.remove('hide');
+}
+
+// ---------- Render ----------
+function renderAll() {
+  renderHeader();
+  renderEntrySummary();
+  renderGwSummary();
+  renderChipStatus();
+  renderCaptains();
+  renderChipAdvice();
+  renderSquad();
+  renderTransfers();
+  renderDifferentials();
+  renderFdrTable();
+  renderLeagues();
+}
+
+function renderHeader() {
+  const gw = state.nextGw || state.currentGw;
+  if (!gw) return;
+  document.getElementById('gwPill').textContent = 'GW ' + gw.id + (gw.is_next ? ' (upcoming)' : '');
+  const dl = new Date(gw.deadline_time);
+  const dlStr = dl.toLocaleString(undefined, { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  document.getElementById('subheader').innerHTML = 'Deadline: <span class="deadline">' + dlStr + '</span>';
+}
+
+function renderEntrySummary() {
+  const e = state.entry;
+  const h = state.history;
+  const lastSeason = h && h.past && h.past.length ? h.past[h.past.length - 1] : null;
+  const html = `
+    <div class="kvs">
+      <div class="kv"><div class="k">Team</div><div class="v" style="font-size:15px">${escape(e.name)}</div></div>
+      <div class="kv"><div class="k">Manager</div><div class="v" style="font-size:14px">${escape(e.player_first_name + ' ' + e.player_last_name)}</div></div>
+      <div class="kv"><div class="k">Overall rank</div><div class="v">${fmt(e.summary_overall_rank)}</div></div>
+      <div class="kv"><div class="k">Overall pts</div><div class="v">${fmt(e.summary_overall_points)}</div></div>
+      <div class="kv"><div class="k">Last GW pts</div><div class="v">${fmt(e.summary_event_points)}</div></div>
+      <div class="kv"><div class="k">Team value</div><div class="v">${money((e.last_deadline_value || 1000))}</div></div>
+      <div class="kv"><div class="k">In bank</div><div class="v">${money((e.last_deadline_bank || 0))}</div></div>
+      <div class="kv"><div class="k">Free transfers</div><div class="v">${e.last_deadline_total_transfers != null ? (h?.current?.slice(-1)[0]?.event_transfers != null ? '—' : '—') : '—'}</div></div>
+    </div>
+  `;
+  document.getElementById('entrySummary').innerHTML = html;
+}
+
+function renderGwSummary() {
+  const gw = state.nextGw || state.currentGw;
+  if (!gw) return;
+  const top5 = (state.history.current || []).slice(-5);
+  const spark = top5.map(x => x.points).join(' → ');
+  const avg = top5.length ? Math.round(top5.reduce((s, x) => s + x.points, 0) / top5.length) : '—';
+  const html = `
+    <div class="kvs">
+      <div class="kv"><div class="k">Upcoming</div><div class="v">GW ${gw.id}</div></div>
+      <div class="kv"><div class="k">Avg score last 5</div><div class="v">${avg}</div></div>
+      <div class="kv"><div class="k">Last 5 scores</div><div class="v" style="font-size:14px">${spark || '—'}</div></div>
+    </div>
+  `;
+  document.getElementById('gwSummary').innerHTML = html;
+}
+
+function renderChipStatus() {
+  const h = state.history;
+  const chips = h && h.chips ? h.chips : [];
+  const allChips = [
+    { key: 'wildcard', label: 'Wildcard' },
+    { key: '3xc', label: 'Triple Captain' },
+    { key: 'bboost', label: 'Bench Boost' },
+    { key: 'freehit', label: 'Free Hit' },
+  ];
+  const used = new Set(chips.map(c => c.name));
+  const html = allChips.map(c =>
+    `<span class="chip-badge${used.has(c.key) ? ' used' : ''}" title="${used.has(c.key) ? 'Used' : 'Available'}">${c.label}</span>`
+  ).join('');
+  document.getElementById('chipStatus').innerHTML = html + '<div class="muted" style="margin-top:6px">Struck-through = already played.</div>';
+}
+
+// ---------- Captain scoring ----------
+function computePlayerScore(p, gwId) {
+  // Core idea: form × fixture ease × xGI/90 × minutes reliability × price-efficiency
+  const form = parseFloat(p.form || '0');
+  const xgi90 = parseFloat(p.expected_goal_involvements_per_90 || '0');
+  const ict = parseFloat(p.ict_index || '0');
+  const mins = p.minutes || 0;
+  const minsPerGame = mins / Math.max(1, (state.currentGw?.id || 1));
+  const minutesReliability = Math.min(1, minsPerGame / 75);
+  const pick = parseFloat(p.selected_by_percent || '0');
+  const availability = (p.chance_of_playing_next_round == null ? 100 : p.chance_of_playing_next_round) / 100;
+
+  // Fixture difficulty for next gw
+  const fixList = fixturesForTeam(p.team, gwId, gwId);
+  const avgDifficulty = fixList.length
+    ? fixList.reduce((s, f) => s + (f.is_home ? f.difficulty_home : f.difficulty_away), 0) / fixList.length
+    : 3;
+  const fixtureEase = (6 - avgDifficulty) / 5; // 1 (toughest) → 0.2, 5 (easy) → 1.0 ... wait: invert. d=1 easy => (6-1)/5=1.0, d=5 hard => 0.2
+  const dgwBoost = fixList.length >= 2 ? 1.8 : 1;
+
+  // Composite
+  const score = (form * 0.35 + xgi90 * 2.2 * 0.25 + (ict / 50) * 0.15 + minutesReliability * 0.1 + availability * 0.15)
+              * fixtureEase
+              * dgwBoost
+              * (p.status === 'a' ? 1 : 0.5);
+  return {
+    score, form, xgi90, ict, minutesReliability, avgDifficulty, fixtureEase, dgwBoost, availability,
+    fixList, ownership: pick,
+  };
+}
+
+function fixturesForTeam(teamId, fromGw, toGw) {
+  return state.fixtures
+    .filter(f => f.event != null && f.event >= fromGw && f.event <= toGw && (f.team_h === teamId || f.team_a === teamId))
+    .map(f => ({
+      event: f.event,
+      is_home: f.team_h === teamId,
+      opp: f.team_h === teamId ? f.team_a : f.team_h,
+      difficulty_home: f.team_h_difficulty,
+      difficulty_away: f.team_a_difficulty,
+      difficulty: f.team_h === teamId ? f.team_h_difficulty : f.team_a_difficulty,
+    }));
+}
+
+function renderCaptains() {
+  const gw = state.nextGw || state.currentGw;
+  if (!gw) return;
+  const squadIds = new Set((state.picks?.picks || []).map(p => p.element));
+  // Candidates: in-squad if we have picks; otherwise all MID/FWD starters in top 200 by form
+  let candidates;
+  if (squadIds.size) {
+    candidates = state.bootstrap.elements.filter(p => squadIds.has(p.id) && [2,3,4].includes(p.element_type) && p.status === 'a');
+  } else {
+    candidates = state.bootstrap.elements.filter(p => [3,4].includes(p.element_type) && p.minutes > 500 && p.status === 'a');
+  }
+  const scored = candidates.map(p => ({ player: p, ...computePlayerScore(p, gw.id) }));
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 8);
+
+  const html = top.map((s, i) => {
+    const p = s.player;
+    const fixStr = s.fixList.map(f => `<span class="${fdrClass(f.difficulty)}" title="${teamName(f.opp)}">${teamName(f.opp)}${f.is_home ? '(H)':'(A)'}</span>`).join(' ');
+    const dgw = s.fixList.length >= 2 ? '<span class="badge good">DGW</span> ' : '';
+    return `
+      <div class="captain-row">
+        <div class="rank">${i+1}</div>
+        <div>
+          <div class="name"><span class="pl-pos ${POS_NAMES[p.element_type]}">${POS_NAMES[p.element_type]}</span> ${escape(p.web_name)} <span class="muted">${teamName(p.team)}</span></div>
+          <div class="muted" style="font-size:12px; margin-top:3px">${dgw}${fixStr} · form ${s.form.toFixed(1)} · xGI/90 ${s.xgi90.toFixed(2)} · own ${s.ownership.toFixed(1)}%</div>
+        </div>
+        <div class="score">${s.score.toFixed(2)}</div>
+      </div>
+    `;
+  }).join('');
+  const note = !squadIds.size ? '<div class="note warn">No picks found for your last GW. Showing top captain candidates across the league.</div>' : '';
+  document.getElementById('captainList').innerHTML = note + html;
+}
+
+// ---------- Squad view ----------
+function renderSquad() {
+  if (!state.picks) {
+    document.getElementById('squadView').innerHTML = '<div class="muted">No squad picks available for your last GW.</div>';
+    return;
+  }
+  const gw = state.nextGw || state.currentGw;
+  const nextGwId = gw ? gw.id : null;
+  const positions = [[], [], [], []]; // GKP, DEF, MID, FWD
+  const bench = [];
+  for (const p of state.picks.picks) {
+    const pl = playerById(p.element);
+    if (!pl) continue;
+    const meta = { player: pl, pick: p, isC: p.is_captain, isV: p.is_vice_captain, bench: p.position > 11 };
+    if (meta.bench) bench.push(meta);
+    else positions[pl.element_type - 1].push(meta);
+  }
+  const renderP = (m) => {
+    const p = m.player;
+    const fixList = fixturesForTeam(p.team, nextGwId, nextGwId);
+    const fixHtml = fixList.map(f => `<span class="${fdrClass(f.difficulty)}">${teamName(f.opp)}${f.is_home ? 'H':'A'}</span>`).join('');
+    const tag = m.isC ? '<span class="badge good">C</span> ' : (m.isV ? '<span class="badge mid">V</span> ' : '');
+    const statusTag = p.status !== 'a' ? `<span class="badge ${p.status==='i'?'bad':'warn'}">${p.status.toUpperCase()}${p.chance_of_playing_next_round != null ? ' '+p.chance_of_playing_next_round+'%' : ''}</span>` : '';
+    return `<div class="player-card${m.bench ? ' bench':''}${m.isC ? ' cap':''}${m.isV ? ' vice':''}">
+      <div class="nm">${tag}${escape(p.web_name)} ${statusTag}</div>
+      <div class="tm">${teamName(p.team)} · ${money(p.now_cost)} · form ${p.form}</div>
+      <div class="fix">${fixHtml || '<span class="muted">no fixture</span>'}</div>
+    </div>`;
+  };
+  const startersHtml = `
+    <h3 style="margin-top:6px">Starters</h3>
+    <div class="squad-grid">${positions[0].map(renderP).join('')}${positions[1].map(renderP).join('')}${positions[2].map(renderP).join('')}${positions[3].map(renderP).join('')}</div>
+    <h3 style="margin-top:12px">Bench</h3>
+    <div class="squad-grid">${bench.map(renderP).join('')}</div>
+  `;
+  document.getElementById('squadView').innerHTML = startersHtml;
+}
+
+// ---------- Transfer suggestions ----------
+function renderTransfers() {
+  if (!state.picks) {
+    document.getElementById('transferOut').innerHTML = '<div class="muted">Need your squad data to suggest transfers.</div>';
+    return;
+  }
+  const gw = state.nextGw || state.currentGw;
+  const gwId = gw ? gw.id : 1;
+  const endGw = gwId + 4;
+
+  // Score each squad player: bad if low form + bad next fixtures + low minutes + injured
+  const squadScored = state.picks.picks.map(p => {
+    const pl = playerById(p.element);
+    if (!pl) return null;
+    const form = parseFloat(pl.form || '0');
+    const fixList = fixturesForTeam(pl.team, gwId, endGw);
+    const avgD = fixList.length ? fixList.reduce((s,f)=>s+f.difficulty,0)/fixList.length : 3;
+    const minsPerGame = pl.minutes / Math.max(1, (state.currentGw?.id || 1));
+    const availability = (pl.chance_of_playing_next_round == null ? 100 : pl.chance_of_playing_next_round) / 100;
+    const outScore = (5 - form)*0.3 + (avgD - 2.5)*0.25 + (75 - minsPerGame)/75*0.25 + (1-availability)*0.2 + (pl.status !== 'a' ? 0.4 : 0);
+    return { pl, outScore, fixList, avgD, form, minsPerGame, availability };
+  }).filter(Boolean);
+  squadScored.sort((a,b)=>b.outScore-a.outScore);
+  const outCandidates = squadScored.slice(0, 4);
+
+  const outHtml = `<h3>Sell</h3>` + outCandidates.map(s => {
+    const p = s.pl;
+    const fixHtml = s.fixList.slice(0, 5).map(f => `<span class="${fdrClass(f.difficulty)}">${teamName(f.opp)}</span>`).join('');
+    const reasons = [];
+    if (s.form < 3) reasons.push(`form ${s.form.toFixed(1)}`);
+    if (s.avgD > 3.2) reasons.push(`tough fixtures (avg ${s.avgD.toFixed(1)})`);
+    if (s.minsPerGame < 60) reasons.push(`minutes ${Math.round(s.minsPerGame)}/gw`);
+    if (p.status !== 'a') reasons.push(`status ${p.status.toUpperCase()}${p.chance_of_playing_next_round != null ? ' '+p.chance_of_playing_next_round+'%' : ''}`);
+    return `<div style="padding:6px 0; border-bottom:1px solid var(--border)">
+      <div><span class="pl-pos ${POS_NAMES[p.element_type]}">${POS_NAMES[p.element_type]}</span> <b>${escape(p.web_name)}</b> <span class="muted">${teamName(p.team)} · ${money(p.now_cost)}</span></div>
+      <div class="muted" style="font-size:12px">${reasons.join(' · ') || 'underperforming'}</div>
+      <div style="margin-top:3px">${fixHtml}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('transferOut').innerHTML = outHtml;
+
+  // For each "out" candidate, propose a replacement: same position, similar price, best form × fixture
+  const inHtml = `<h3>Buy</h3>` + outCandidates.map(sout => {
+    const p = sout.pl;
+    const maxPrice = p.now_cost + 10; // +1.0m headroom
+    const candidates = state.bootstrap.elements.filter(x =>
+      x.element_type === p.element_type &&
+      x.now_cost <= maxPrice &&
+      x.status === 'a' &&
+      x.minutes > 300 &&
+      !state.picks.picks.some(pk => pk.element === x.id)
+    ).map(x => {
+      const form = parseFloat(x.form || '0');
+      const fixList = fixturesForTeam(x.team, gwId, endGw);
+      const avgD = fixList.length ? fixList.reduce((s,f)=>s+f.difficulty,0)/fixList.length : 3;
+      const xgi90 = parseFloat(x.expected_goal_involvements_per_90 || '0');
+      const inScore = form*0.35 + (5 - avgD)*0.3 + xgi90*0.8 + parseFloat(x.points_per_game || '0')*0.1;
+      return { pl: x, inScore, fixList, avgD, form, xgi90 };
+    });
+    candidates.sort((a,b)=>b.inScore-a.inScore);
+    const top2 = candidates.slice(0, 2);
+    return `<div style="padding:6px 0; border-bottom:1px solid var(--border)">
+      <div class="muted" style="font-size:12px; margin-bottom:3px">replace <b>${escape(p.web_name)}</b> (${POS_NAMES[p.element_type]}, ${money(p.now_cost)}) →</div>
+      ${top2.map(c => {
+        const fixHtml = c.fixList.slice(0, 5).map(f => `<span class="${fdrClass(f.difficulty)}">${teamName(f.opp)}</span>`).join('');
+        return `<div style="padding:2px 0 4px">
+          <span class="pl-pos ${POS_NAMES[c.pl.element_type]}">${POS_NAMES[c.pl.element_type]}</span> <b>${escape(c.pl.web_name)}</b> <span class="muted">${teamName(c.pl.team)} · ${money(c.pl.now_cost)} · form ${c.form.toFixed(1)} · xGI/90 ${c.xgi90.toFixed(2)}</span>
+          <div style="margin-top:2px">${fixHtml}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+  document.getElementById('transferIn').innerHTML = inHtml;
+}
+
+// ---------- Differentials ----------
+function renderDifferentials() {
+  const gw = state.nextGw || state.currentGw;
+  const gwId = gw ? gw.id : 1;
+  const cands = state.bootstrap.elements.filter(p =>
+    parseFloat(p.selected_by_percent) < 10 &&
+    p.status === 'a' &&
+    p.minutes > 500 &&
+    parseFloat(p.form) > 3.5
+  ).map(p => {
+    const s = computePlayerScore(p, gwId);
+    return { p, ...s };
+  });
+  cands.sort((a,b)=>b.score-a.score);
+  const top = cands.slice(0, 8);
+  if (!top.length) {
+    document.getElementById('diffList').innerHTML = '<div class="muted">No differentials matching criteria right now.</div>';
+    return;
+  }
+  document.getElementById('diffList').innerHTML = top.map(s => {
+    const p = s.p;
+    const fixHtml = s.fixList.slice(0, 3).map(f => `<span class="${fdrClass(f.difficulty)}">${teamName(f.opp)}</span>`).join('');
+    return `<div style="padding:5px 0; border-bottom:1px solid var(--border)">
+      <div><span class="pl-pos ${POS_NAMES[p.element_type]}">${POS_NAMES[p.element_type]}</span> <b>${escape(p.web_name)}</b> <span class="muted">${teamName(p.team)} · ${money(p.now_cost)}</span> <span class="badge mid">${s.ownership.toFixed(1)}%</span></div>
+      <div class="muted" style="font-size:12px; margin-top:2px">form ${s.form.toFixed(1)} · xGI/90 ${s.xgi90.toFixed(2)} · pts/game ${p.points_per_game} · ${fixHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+// ---------- Fixture difficulty table ----------
+function renderFdrTable() {
+  const gw = state.nextGw || state.currentGw;
+  const startGw = gw ? gw.id : 1;
+  const endGw = startGw + 5;
+  const teams = [...state.bootstrap.teams].sort((a,b)=>a.short_name.localeCompare(b.short_name));
+
+  const rows = teams.map(t => {
+    const tdList = [];
+    let total = 0, count = 0;
+    for (let g = startGw; g <= endGw; g++) {
+      const fs = fixturesForTeam(t.id, g, g);
+      if (!fs.length) { tdList.push('<td><span class="fdr fdr-3">—</span></td>'); continue; }
+      const dgw = fs.length > 1 ? '<sup class="badge good" style="margin-left:2px">DGW</sup>' : '';
+      const cells = fs.map(f => `<span class="${fdrClass(f.difficulty)}" title="${teamName(f.opp)}">${teamName(f.opp)}${f.is_home ? '(H)':'(A)'}</span>`).join('');
+      tdList.push(`<td>${cells}${dgw}</td>`);
+      for (const f of fs) { total += f.difficulty; count++; }
+    }
+    const avg = count ? (total/count).toFixed(2) : '—';
+    return `<tr><th style="text-align:left; font-size:13px; color:var(--text); font-weight:600; text-transform:none">${t.short_name}</th>${tdList.join('')}<td class="num"><b>${avg}</b></td></tr>`;
+  }).join('');
+
+  const head = `<tr><th></th>${Array.from({length:endGw-startGw+1}, (_,i)=>`<th>GW ${startGw+i}</th>`).join('')}<th class="num">avg</th></tr>`;
+  document.getElementById('fdrTable').innerHTML = `<table>${head}${rows}</table>`;
+}
+
+// ---------- Chip advice ----------
+function renderChipAdvice() {
+  const gw = state.nextGw || state.currentGw;
+  if (!gw) return;
+  const gwId = gw.id;
+  const used = new Set((state.history.chips || []).map(c => c.name));
+  const remaining = ['wildcard','3xc','bboost','freehit'].filter(c => !used.has(c));
+
+  // Look ahead for DGW/BGW signals
+  const dgwGws = [];
+  const bgwGws = [];
+  for (let g = gwId; g <= gwId + 8; g++) {
+    const inFixtures = state.fixtures.filter(f => f.event === g);
+    // DGW: count fixtures per team
+    const countPerTeam = {};
+    for (const f of inFixtures) {
+      countPerTeam[f.team_h] = (countPerTeam[f.team_h]||0)+1;
+      countPerTeam[f.team_a] = (countPerTeam[f.team_a]||0)+1;
+    }
+    const dgwTeams = Object.entries(countPerTeam).filter(([,n]) => n>1).map(([id])=>parseInt(id,10));
+    const blankTeams = state.bootstrap.teams.map(t=>t.id).filter(id => !countPerTeam[id]);
+    if (dgwTeams.length) dgwGws.push({ gw: g, teams: dgwTeams });
+    if (blankTeams.length) bgwGws.push({ gw: g, teams: blankTeams });
+  }
+
+  const tips = [];
+  if (!remaining.length) tips.push({ type: 'warn', text: 'All chips played. No chip plays remain this half of the season.' });
+  const isSecondHalf = gwId > 19;
+
+  if (remaining.includes('wildcard')) {
+    if (dgwGws.length && dgwGws[0].gw - gwId <= 2) {
+      tips.push({ type: 'good', text: `Wildcard candidate: play it before GW ${dgwGws[0].gw} to load up on double-gameweek assets. ${dgwGws[0].teams.length} teams have a DGW.` });
+    } else if (isSecondHalf) {
+      tips.push({ type: 'mid', text: 'Wildcard still available — hold for the next big fixture swing or DGW if possible. Don\'t play reactively.' });
+    } else {
+      tips.push({ type: 'mid', text: 'First-half wildcard still available. Best used after international breaks or when fixtures swing hard for 4–6 teams.' });
+    }
+  }
+  if (remaining.includes('3xc')) {
+    if (dgwGws.length) {
+      tips.push({ type: 'good', text: `Triple Captain ideal for GW ${dgwGws[0].gw} — pick a premium with a double gameweek (usually Haaland, Salah, or equivalent).` });
+    } else {
+      tips.push({ type: 'mid', text: 'Triple Captain: save for a DGW where your best premium plays twice against weak defences.' });
+    }
+  }
+  if (remaining.includes('bboost')) {
+    if (dgwGws.length) {
+      tips.push({ type: 'good', text: `Bench Boost: pair with a DGW (GW ${dgwGws[0].gw}) — make sure your bench 4 all play twice. Plan transfers over 2–3 GWs to stock a DGW-heavy bench.` });
+    } else {
+      tips.push({ type: 'mid', text: 'Bench Boost: needs all 15 to play. Hold for DGWs; otherwise look for weeks where every bench player has a good single fixture.' });
+    }
+  }
+  if (remaining.includes('freehit')) {
+    if (bgwGws.length) {
+      tips.push({ type: 'good', text: `Free Hit: blank gameweek GW ${bgwGws[0].gw} with ${bgwGws[0].teams.length} teams not playing — a strong Free Hit week.` });
+    } else {
+      tips.push({ type: 'mid', text: 'Free Hit: best used in a blank GW to field a full XI, or on a big DGW if you can\'t set up naturally.' });
+    }
+  }
+
+  // Upcoming DGW / BGW table
+  const upcomingHtml = (dgwGws.length || bgwGws.length) ? `
+    <div style="margin-top:8px">
+      ${dgwGws.length ? `<div class="badge good">DGW: ${dgwGws.map(d=>'GW'+d.gw+' ('+d.teams.length+' teams)').join(', ')}</div>` : ''}
+      ${bgwGws.length ? `<div class="badge bad" style="margin-left:4px">BGW: ${bgwGws.map(b=>'GW'+b.gw+' ('+b.teams.length+' blank)').join(', ')}</div>` : ''}
+    </div>
+  ` : '<div class="muted" style="margin-top:6px">No DGW/BGW detected in the next 8 gameweeks.</div>';
+
+  const html = tips.map(t => `<div class="note ${t.type==='good'?'':t.type==='bad'?'bad':'warn'}">${t.text}</div>`).join('') + upcomingHtml;
+  document.getElementById('chipAdvice').innerHTML = html || '<div class="muted">No chip strategy flags right now.</div>';
+}
+
+// ---------- League analysis ----------
+function renderLeagues() {
+  if (!state.leagues.length) {
+    document.getElementById('leaguesView').innerHTML = '<div class="muted">Enter league IDs above and click "Give me tips" to pull rival squads and captains.</div>';
+    return;
+  }
+  const gw = state.nextGw || state.currentGw;
+  const gwId = gw ? gw.id : 1;
+
+  const html = state.leagues.map(lg => {
+    if (lg.error) return `<div class="err">League ${lg.id}: ${lg.error}</div>`;
+    const s = lg.standings;
+    const name = s.league.name;
+    const topRows = (s.standings.results || []).slice(0, 15);
+
+    // Captain frequency
+    const capCount = {};
+    const rivalSquadIds = new Set();
+    for (const r of (lg.rivals || [])) {
+      if (!r.picks) continue;
+      for (const pk of r.picks.picks) {
+        if (pk.is_captain) capCount[pk.element] = (capCount[pk.element]||0)+1;
+        rivalSquadIds.add(pk.element);
+      }
+    }
+    const topCaps = Object.entries(capCount).sort((a,b)=>b[1]-a[1]).slice(0, 5);
+    const capHtml = topCaps.length ? topCaps.map(([id, n]) => {
+      const p = playerById(parseInt(id,10));
+      return `<span class="tag">${p ? escape(p.web_name) : id}: <b>${n}</b>×</span>`;
+    }).join('') : '<span class="muted">no rival picks yet for next GW</span>';
+
+    // What your rivals have that you don't
+    const mySquad = new Set((state.picks?.picks || []).map(p=>p.element));
+    const rivalMinusYou = [...rivalSquadIds].filter(id => !mySquad.has(id)).map(id => {
+      const p = playerById(id);
+      const count = (lg.rivals||[]).filter(r => r.picks && r.picks.picks.some(pk => pk.element === id)).length;
+      return { p, count };
+    }).filter(x=>x.p).sort((a,b)=>b.count - a.count).slice(0, 8);
+
+    const youMinusRival = [...mySquad].filter(id => !rivalSquadIds.has(id)).map(id => playerById(id)).filter(Boolean);
+
+    const standingsHtml = topRows.map(r => {
+      const isYou = r.entry === state.teamId;
+      return `<tr${isYou ? ' style="background:#37ff8b15"' : ''}>
+        <td class="num">${r.rank}</td>
+        <td>${escape(r.entry_name)} ${isYou ? '<span class="badge good">YOU</span>' : ''}</td>
+        <td>${escape(r.player_name)}</td>
+        <td class="num">${fmt(r.event_total)}</td>
+        <td class="num">${fmt(r.total)}</td>
+      </tr>`;
+    }).join('');
+
+    return `
+      <div style="margin-bottom:18px">
+        <h3>${escape(name)} <span class="muted" style="font-weight:400">(${topRows.length} shown)</span></h3>
+        <div class="scroll-x"><table>
+          <tr><th class="num">#</th><th>Team</th><th>Manager</th><th class="num">GW</th><th class="num">Total</th></tr>
+          ${standingsHtml}
+        </table></div>
+        <div style="margin-top:10px"><b>Top captain picks among rivals (next GW):</b> ${capHtml}</div>
+        <div style="margin-top:6px"><b>Rivals have, you don't:</b> ${rivalMinusYou.length ? rivalMinusYou.map(x => `<span class="tag">${escape(x.p.web_name)} <span class="muted">(${x.count})</span></span>`).join('') : '<span class="muted">none detected</span>'}</div>
+        <div style="margin-top:6px"><b>You have, rivals don't:</b> ${youMinusRival.length ? youMinusRival.map(p => `<span class="tag">${escape(p.web_name)}</span>`).join('') : '<span class="muted">none detected</span>'}</div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('leaguesView').innerHTML = html;
+}
+
+// ---------- AI analysis prompt ----------
+function buildAnalysisPrompt() {
+  const gw = state.nextGw || state.currentGw;
+  if (!gw) return 'No data loaded yet.';
+  const e = state.entry;
+  const squad = (state.picks?.picks || []).map(p => {
+    const pl = playerById(p.element);
+    if (!pl) return null;
+    const fs = fixturesForTeam(pl.team, gw.id, gw.id + 4);
+    const fixStr = fs.map(f => `${teamName(f.opp)}${f.is_home?'(H)':'(A)'}[FDR${f.difficulty}]`).join(' ');
+    return `${POS_NAMES[pl.element_type]} ${pl.web_name} (${teamName(pl.team)}, ${money(pl.now_cost)}, form ${pl.form}, xGI/90 ${pl.expected_goal_involvements_per_90||0}, mins ${pl.minutes}, status ${pl.status}${pl.chance_of_playing_next_round!=null?' '+pl.chance_of_playing_next_round+'%':''})${p.is_captain?' [CAPTAIN]':p.is_vice_captain?' [VICE]':''}${p.position>11?' [BENCH]':''} | fixtures: ${fixStr}`;
+  }).filter(Boolean);
+
+  const chipsUsed = (state.history.chips || []).map(c => c.name+'@GW'+c.event).join(', ') || 'none';
+  const recentScores = (state.history.current || []).slice(-6).map(c => 'GW'+c.event+':'+c.points).join(', ');
+
+  const leaguesTxt = state.leagues.map(lg => {
+    if (lg.error) return `League ${lg.id}: error`;
+    const name = lg.standings.league.name;
+    const top = lg.standings.standings.results.slice(0,5).map(r => `#${r.rank} ${r.entry_name} (${r.total})${r.entry===state.teamId?' [ME]':''}`).join(', ');
+    const caps = {};
+    for (const r of (lg.rivals||[])) {
+      if (!r.picks) continue;
+      for (const p of r.picks.picks) if (p.is_captain) {
+        const pl = playerById(p.element);
+        if (pl) caps[pl.web_name] = (caps[pl.web_name]||0)+1;
+      }
+    }
+    const capStr = Object.entries(caps).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,c])=>`${n}×${c}`).join(', ');
+    return `League "${name}": ${top}. Rival captains: ${capStr || 'n/a'}`;
+  }).join('\n');
+
+  return `You are an expert FPL strategist. Analyse this data and give me written, actionable recommendations for GW${gw.id}.
+
+Context:
+- Manager: ${e.player_first_name} ${e.player_last_name} ("${e.name}")
+- Overall rank: ${fmt(e.summary_overall_rank)} with ${fmt(e.summary_overall_points)} points
+- Recent scores: ${recentScores}
+- Team value: ${money(e.last_deadline_value || 1000)}, bank: ${money(e.last_deadline_bank || 0)}
+- Chips used: ${chipsUsed}
+- GW${gw.id} deadline: ${new Date(gw.deadline_time).toLocaleString()}
+
+My current squad:
+${squad.join('\n')}
+
+${state.leagues.length ? 'Mini-leagues & rivals:\n' + leaguesTxt + '\n' : ''}
+
+Please give me:
+1. **Captain pick for GW${gw.id}** — who and why, considering fixture, form, xGI, and what rivals are doing.
+2. **Vice-captain** — safe alternative if captain doesn't play.
+3. **Transfers (0, 1, or 2)** — name specific players to sell and buy, factoring in price, fixture run (next 4 GWs), and injury/rotation risk. If you'd recommend taking a hit (-4), say so explicitly with expected points gain.
+4. **Chip strategy** — should I use any chip this week? If not, flag the target GW.
+5. **League leverage moves** — given my rivals' picks, which differentials or captain swings would most likely move me up in the mini-leagues?
+6. **Risks to watch** — injuries, rotation, price drops, press conference news I should track before the deadline.
+
+Be concrete, use numbers, and justify each call in 1–2 sentences. Don't hedge — give me your best pick.`;
+}
+
+async function copyPrompt(btn) {
+  const text = buildAnalysisPrompt();
+  try {
+    await navigator.clipboard.writeText(text);
+    document.getElementById('copyState').textContent = 'Copied! Paste it into Claude for full analysis.';
+    setTimeout(() => document.getElementById('copyState').textContent = '', 4000);
+  } catch (e) {
+    // Fallback: prompt dialog
+    window.prompt('Copy this prompt and paste into Claude:', text);
+  }
+}
+
+// ---------- Helpers ----------
+function escape(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(n) { if (n == null) return '—'; return Number(n).toLocaleString(); }
+
+// ---------- Wire up ----------
+document.getElementById('loadBtn').addEventListener('click', loadAll);
+document.getElementById('refreshBtn').addEventListener('click', loadAll);
+document.getElementById('copyPromptBtn').addEventListener('click', (e) => copyPrompt(e.target));
+document.getElementById('copyPromptBtn2').addEventListener('click', (e) => copyPrompt(e.target));
+
+// Auto-load if team ID present
+if (state.teamId) {
+  // Slight delay so UI paints first
+  setTimeout(loadAll, 50);
+}
+</script>
+</body>
+</html>
